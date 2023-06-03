@@ -1,0 +1,307 @@
+openapi: 3.0.3
+info:
+  title: Template API
+  description: Python 3.9 Template API
+  version: 1.0.0
+
+servers:
+  - url: /template/api/v1
+
+security:
+  - APIKeyHeader: []
+
+tags:
+  - name: Servers
+    description: Endpoints relating to Creating, Editing, and Deleting Server Records
+
+
+paths:
+  /servers:
+    summary: All Server Assets
+    description: >
+      This resource represents an Asset of type Server, including Physical and Virtual Servers.
+    get:
+      summary: Get Server Assets
+      description: Get Server Assets
+      tags:
+        - Servers
+      operationId: get_servers
+      parameters:
+        - $ref: '#/components/parameters/sortByParam'
+        - $ref: '#/components/parameters/fieldsParam'
+        - $ref: '#/components/parameters/offsetParam'
+        - $ref: '#/components/parameters/limitParam'
+        - $ref: '#/components/parameters/searchQueryParam'
+      responses:
+        '200':
+          description: |
+            An array of matching Servers. Items types are one of:
+            - PhysicalServer
+            - VirtualServer
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  oneOf:
+                    - $ref: '#/components/schemas/PhysicalServer'
+                    - $ref: '#/components/schemas/VirtualServer'
+        '400':
+          $ref: '#/components/responses/400BadRequestError'
+        '401':
+          $ref: '#/components/responses/401UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/403ForbiddenError'
+        default:
+          $ref: '#/components/responses/DefaultError'
+
+components:
+  parameters:
+    sortByParam:
+      in: query
+      name: sort_by
+      description: |
+        What fields to sort by. Use +/- to denote Ascending/Descending respectively.
+        Comma delineated array.
+        +/- is required before each field.
+
+        For example: `sort_by=+field1,-field2` sorts first by `field1` ascending, then `field2` descending
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+      example:
+        - "+field1"
+        - "-field2"
+      style: form
+      explode: false
+
+    fieldsParam:
+      in: query
+      name: fields
+      description: |
+        What fields to return.
+
+        For example: `fields=field1,field2` will return only `field1` and `field2` for each asset
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+      example:
+        - "field1"
+        - "field2"
+      style: form
+      explode: false
+
+    offsetParam:
+      in: query
+      name: offset
+      description: For pagination, number of items to skip before returning results
+      required: false
+      schema:
+        type: integer
+        default: 0
+
+    limitParam:
+      in: query
+      name: limit
+      description: For pagination, the maximum number of results to return
+      required: false
+      schema:
+        type: integer
+        default: 50
+
+    searchQueryParam:
+      in: query
+      name: q
+      description: |
+        A MongoDB formatted query operator, for filtering results. **This field must be url encoded
+        not including the `q=`**
+        (aka percent encoding, see [this wikipedia entry](https://en.wikipedia.org/wiki/Percent-encoding))
+        since it uses reserved characters to encode a JSON payload in the URL.
+
+        This query parameter exposes the MongoDB Query operators, with exceptions listed below,
+        and so you must use the MongoDB syntax when forming your query.
+        See [the MongoDB Query operators documentation](https://docs.mongodb.com/manual/reference/operator/query/) for
+        a list of all supported operators and [the MongoDB Find Examples](https://docs.mongodb.com/manual/reference/method/db.collection.find/#examples)
+        for examples in basic filtering including in arrays and embedded documents.
+
+        ### Example query operators
+        - `$gt`, `$gte`, `$lt`, `$lte`, `$ne`: greater than, greater than or equal, less than, less than or equal, not equal
+        - `$and`, `$not`, `$nor`, `$or` logical operators
+        - `$regex`
+        - `$in`: matches any of the values specified
+        - `$all`: matches arrays that contain all elements specified
+
+        ### Differences from MongoDB syntax
+        - Date: use `"Date('a ISO-8601 formatted date/time string')"` without the `new` keyword in a string.
+          Dates specified without a timezone are assumed to be UTC.
+        - _id: it is not valid to use the `_id` field in queries
+
+        ### Example query
+        ```
+        {
+          "cpus": 4,
+          "application_names": {
+            "$regex": "/infradev/"
+          },
+          "build_date": {
+            "$gte": "Date('2020-01-01')",
+            "$lte": "Date('2021-01-01')"
+          }
+        }
+        ```
+        We filter where:
+        - the integer `cpus = 4`
+        - the array `application_names` contains an element that matches the regex `/infradev/`
+        - the date `build_date` is in the range `'2020-01-01' - '2021-01-01'` inclusive
+      required: false
+      schema:
+        type: string
+        example: "{\"cpus\": {\"$gte\": 4}}"
+
+
+  responses:
+    400BadRequestError:
+      description: The request could not be understood by the server
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            detail: The browser (or proxy) sent a request that this server could not understand.
+            status: 400
+            title: Bad Request
+            type: about:blank
+    401UnauthorizedError:
+      description: Access token is missing or invalid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            detail: >-
+              The server could not verify that you are authorized to access
+              the URL requested. You either supplied the wrong credentials
+              (e.g. a bad password), or your browser doesn't understand
+              how to supply the credentials required.
+            status: 401
+            title: Unauthorized
+            type: about:blank
+    403ForbiddenError:
+      description: User is not authorized to make this request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            detail: >-
+              You don't have the permission to access the requested
+              resource. It is either read-protected or not readable by the
+              server
+            status: 403
+            title: Forbidden
+            type: about:blank
+    404NotFoundError:
+      description: The requested resouce does not exist
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            detail: >-
+              The requested URL was not found on the server. If you entered
+              the URL manually please check your spelling and try again.
+            status: 404
+            title: Not Found
+            type: about:blank
+    DefaultError:
+      description: Unexpected Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        detail:
+          type: string
+        status:
+          type: integer
+        title:
+          type: string
+        type:
+          type: string
+      required:
+        - detail
+        - status
+        - title
+        - type
+
+    BaseVacRecord:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+      required:
+        - id
+        - type
+
+    Asset:
+      allOf:
+        - $ref: '#/components/schemas/BaseVacRecord'
+
+    Server:
+      allOf:
+        - $ref: '#/components/schemas/BaseVacRecord'
+        - $ref: '#/components/schemas/Asset'
+        - type: object
+          properties:
+            fqdn:
+              type: string
+          required:
+            - fqdn
+
+    PhysicalServer:
+      allOf:
+        - $ref: '#/components/schemas/BaseVacRecord'
+        - $ref: '#/components/schemas/Asset'
+        - $ref: '#/components/schemas/Server'
+        - type: object
+          properties:
+            hardware:
+              type: string
+          required:
+            - hardware
+
+    VirtualServer:
+      allOf:
+        - $ref: '#/components/schemas/BaseVacRecord'
+        - $ref: '#/components/schemas/Asset'
+        - $ref: '#/components/schemas/Server'
+        - type: object
+          properties:
+            vCPUs:
+              type: integer
+            fgid:
+              type: string
+            cost_accountable_fgid:
+              type: string
+            build_date:
+              type: string
+            pci:
+              type: boolean
+          required:
+            - vCPUs
+
+  securitySchemes:
+    APIKeyHeader:
+      type: apiKey
+      in: header
+      name: Authorization
