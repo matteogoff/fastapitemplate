@@ -1,0 +1,36 @@
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// README at: https://github.com/devcontainers/templates/tree/main/src/python
+{
+	"name": "Python 3",
+	"dockerFile": "Dockerfile",
+	// Features to add to the dev container. More info: https://containers.dev/features.
+	// "features": {},
+	// Use 'forwardPorts' to make a list of ports inside the container available locally.
+	"forwardPorts": [
+		8000,
+		8001
+	],
+	// Configure tool-specific properties.
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-python.python",
+				"ms-azuretools.vscode-docker"
+			]
+			// "settings": {
+			// 	"terminal.integrated.profiles.linux": {
+			// 		"My-Profile": {
+			// 			"path": "/bin/bash",
+			// 			"args": [
+			// 				"--login"
+			// 			]
+			// 		}
+			// 	},
+			// 	"terminal.integrated.defaultProfile.linux": "My-Profile"
+			// }
+		}
+	},
+	"postCreateCommand": "pip install -r requirements.txt"
+	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
+	// "remoteUser": "root"
+}

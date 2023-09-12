@@ -23,7 +23,6 @@ class ServerRepository():
         query =  QueryExpression()  # Create an empty query expression
         
         if data is not None:
-            for key, value in data.items():
-                query. &= Q(**{f"data__{key}": value})
+            query.fromkeys(data)
     
         return query
