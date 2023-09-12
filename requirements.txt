@@ -12,6 +12,8 @@ dnspython==2.3.0
     # via pymongo
 fastapi==0.97.0
     # via -r requirements.in
+gunicorn==21.2.0
+    # via -r requirements.in
 h11==0.14.0
     # via uvicorn
 idna==3.4
@@ -20,6 +22,8 @@ motor==3.1.2
     # via odmantic
 odmantic==0.9.2
     # via -r requirements.in
+packaging==23.1
+    # via gunicorn
 pydantic==1.10.9
     # via
     #   fastapi
