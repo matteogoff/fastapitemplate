@@ -1,20 +1,25 @@
-from __future__ import annotations
+from typing import Annotated, Literal, Optional, Union
 
-from typing import Optional
+from pydantic import Field
 
-from pydantic import BaseModel
+from src.api.models.base_model import Asset
 
-from src.api.models.base_model import *
 
 class Server(Asset):
     fqdn: str
 
 
 class PhysicalServer(Server):
+    type: Literal["PhysicalServer"] = "PhysicalServer"
     hardware: str
 
 
 class VirtualServer(Server):
+    type: Literal["VirtualServer"] = "VirtualServer"
     vCPUs: int
     build_date: Optional[str] = None
     pci: Optional[bool] = None
+
+
+# Either kind of server, chosen by its `type` field (OpenAPI: oneOf + discriminator).
+ServerResponse = Annotated[Union[PhysicalServer, VirtualServer], Field(discriminator="type")]
