@@ -1,4 +1,5 @@
 fastapi
 odmantic
+pydantic-settings
 uvicorn
 gunicorn

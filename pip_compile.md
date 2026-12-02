@@ -1,13 +1,10 @@
-Sure, here's the information presented in a Markdown format:
-
-```markdown
-# Managing Python 3.11 Package Requirements with Pip-compile
+# Managing Python 3.13 Package Requirements with Pip-compile
 
 ## Introduction
 `pip-compile` is a command-line utility that allows you to manage package dependencies of your Python projects more efficiently. It is a part of the `pip-tools` package and is used to compile a `requirements.in` file to generate a `requirements.txt` file, which can then be used with `pip` for installing the required packages.
 
 ## Prerequisites
-- Python 3.11 installed.
+- Python 3.13 installed.
 - Basic knowledge of working with Python packages.
 
 ## Installation
@@ -93,6 +90,16 @@ After updating `requirements.txt`, use `pip` to synchronize your virtual environ
 pip-sync requirements.txt
 ```
 
+## Development dependencies
+Test and tooling packages (pytest, httpx, mongomock-motor, pip-tools) live in `requirements-dev.in`. It includes `requirements.txt` with `-r`, so `requirements-dev.txt` locks the full development environment while `requirements.txt` stays limited to what ships to Azure.
+
+Recompile both files whenever you change either `.in` file:
+
+```sh
+pip-compile requirements.in --resolver=backtracking
+pip-compile requirements-dev.in --resolver=backtracking --strip-extras
+pip-sync requirements-dev.txt
+```
+
 ## Conclusion
 `pip-compile` is a powerful tool that helps you to manage the dependencies of your Python projects more effectively. By using `pip-compile`, you can ensure that your project has a consistent set of dependencies, which can be crucial for reliability and reproducibility.
-```

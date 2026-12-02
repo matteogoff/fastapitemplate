@@ -1,0 +1,9 @@
+# Test and tooling dependencies. Compile with:
+#   pip-compile requirements-dev.in --resolver=backtracking --strip-extras
+-r requirements.txt
+
+pip-tools
+pytest
+pytest-asyncio
+httpx
+mongomock-motor

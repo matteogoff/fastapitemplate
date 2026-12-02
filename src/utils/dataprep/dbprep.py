@@ -1,22 +1,33 @@
-import pytest
-from odmantic import AIOEngine
-from typing import Union, List, Optional, Any
-from src.services.models.server_models import VirtualServerRecord, PhysicalServerRecord
+"""Seed the configured MongoDB database with sample servers.
+
+Run from the repository root:  python -m src.utils.dataprep.dbprep
+"""
 import asyncio
 
+from motor.motor_asyncio import AsyncIOMotorClient
+from odmantic import AIOEngine
 
-async def create_db_records():
+from src.config import get_settings
+from src.services.models.server_models import PHYSICAL_SERVER, VIRTUAL_SERVER, ServerRecord
 
-    engine = AIOEngine(database="fastapi-template")
+SAMPLE_SERVERS = [
+    ServerRecord(type=VIRTUAL_SERVER, fqdn='fastapitest01.sbux.test', vCPUs=4, fgid='00006'),
+    ServerRecord(type=VIRTUAL_SERVER, fqdn='fastapitest02.sbux.test', vCPUs=4, fgid='00006'),
+    ServerRecord(type=PHYSICAL_SERVER, fqdn='fastapitest03.sbux.test', hardware='Generic 2U', fgid='00006'),
+]
 
-    list = [VirtualServerRecord(type='VirtualServer',fqdn='fastapitest01.sbux.test',vCPUs=4,fgid='00006'),
-        VirtualServerRecord(type='VirtualServer',fqdn='fastapitest02.sbux.test',vCPUs=4,fgid='00006')]
 
-    await engine.save_all(list)
+async def create_db_records() -> None:
+    settings = get_settings()
+    client = AsyncIOMotorClient(settings.mongodb_uri)
+    try:
+        engine = AIOEngine(client=client, database=settings.mongodb_database)
+        await engine.save_all(SAMPLE_SERVERS)
+    finally:
+        client.close()
+
 
 if __name__ == '__main__':
     print("running data population")
-    loop = asyncio.get_event_loop() 
-    loop.run_until_complete(create_db_records())
-    
+    asyncio.run(create_db_records())
     print("completed data population")

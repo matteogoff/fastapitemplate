@@ -1,28 +1,42 @@
-from odmantic import Model, ObjectId, AIOEngine
-from odmantic.query import QueryExpression
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from typing import Union, List, Optional, Any
+from odmantic import AIOEngine
+from odmantic.query import SortExpression
+from pymongo.errors import OperationFailure
 
-from src.services.models.server_models import VirtualServerRecord, PhysicalServerRecord
+from src.services.models.server_models import ServerRecord
 
-
-class ServerRepository():
-
-    engine = AIOEngine(database="fastapi-template")
-
-    async def QueryServers(self, query:dict[str, Any]) -> List[Union[VirtualServerRecord, PhysicalServerRecord]]:
-        result: List[Union[VirtualServerRecord, PhysicalServerRecord]] = []
-
-        await self.engine.find(Union[VirtualServerRecord, PhysicalServerRecord], query)
+# (MongoDB field name, 1 for ascending / -1 for descending)
+SortSpec = Sequence[Tuple[str, int]]
 
 
+class InvalidQueryError(ValueError):
+    """MongoDB rejected the query (for example, a malformed $regex)."""
 
-        return result
-    
-    def build_query(self, data: Optional[dict[str, Any]]) -> QueryExpression:
-        query =  QueryExpression()  # Create an empty query expression
-        
-        if data is not None:
-            query.fromkeys(data)
-    
-        return query
+
+class ServerRepository:
+    def __init__(self, engine: AIOEngine):
+        self.engine = engine
+
+    async def query_servers(
+        self,
+        query: Optional[Dict[str, Any]] = None,
+        sort: Optional[SortSpec] = None,
+        skip: int = 0,
+        limit: Optional[int] = None,
+    ) -> List[ServerRecord]:
+        # Always finish with _id so that paging through results is deterministic.
+        sort_fields = dict(sort or ())
+        sort_fields.setdefault("_id", 1)
+
+        try:
+            return await self.engine.find(
+                ServerRecord,
+                query or {},
+                sort=SortExpression(sort_fields),
+                skip=skip,
+                limit=limit,
+            )
+        except OperationFailure as exc:
+            message = (exc.details or {}).get("errmsg") or str(exc)
+            raise InvalidQueryError(message) from exc
